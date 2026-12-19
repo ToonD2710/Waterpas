@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mobilhome waterpas</title>
+<meta name="claude:search" content="Waterpas-app voor een mobilhome of camper met twee oprijblokken. Leg de gsm plat op de vloer, druk op Meten en de app toont per wiel op welke trede van het oprijblok je moet rijden. Ziet eruit als een digitale libel met een bovenaanzicht van de camper. Ook bekend als camper level, leveling app of nivelleer-assistent.">
+<meta name="theme-color" content="#141517">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#101112,#f1f2f3);--mut:light-dark(#55595f,#a2a6ad);--card:light-dark(#f7f7f8,#1d1f22);--line:light-dark(#c6c9ce,#363940);--acc:#ff4f00;--ok:light-dark(#0b7a34,#43d17f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+main{max-width:560px;margin:0 auto;padding:12px 16px 40px}
+h1,h2{font-weight:700;line-height:1.05;margin:0}
+button{font:inherit;cursor:pointer;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);min-height:48px;padding:10px 16px}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select{font:inherit;font-size:16px;min-height:44px;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);width:100%}
+small,.mut{color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 0 10px}
+.top h1{font-size:26px}
+.chip{font-size:13px;padding:4px 10px;border-radius:99px;border:1.5px solid var(--line);color:var(--mut);white-space:nowrap}
+.chip.on{border-color:var(--ok);color:var(--ok)}
+</style>
+<header class="top"><h1>Waterpas</h1><span id="mode" class="chip">sensor zoeken…</span></header>
+
+<style>
+.dial{position:relative;width:min(100%,360px);margin:0 auto}
+.dial svg{display:block;width:100%;height:auto}
+#bub{transition:transform .15s linear}
+.reads{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:8px 0 6px}
+.reads div{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px}
+.reads small{display:block;font-size:13px}
+.reads b{display:block;font-size:26px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.reads span{display:block;font-size:14px;color:var(--mut)}
+.status{text-align:center;font-weight:500;margin:10px 0;min-height:1.5em}
+.status.ok{color:var(--ok)}
+.big{width:100%;min-height:64px;font-size:20px;font-weight:700;background:var(--acc);border-color:var(--acc);color:#fff;border-radius:18px}
+.big:disabled{opacity:.6}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.row button{flex:1 1 140px}
+</style>
+<section aria-label="Libel">
+  <div class="dial">
+    <svg id="dial" viewBox="-100 -108 200 216" role="img" aria-label="Libel: de bel wijst naar de hoogste kant">
+      <circle r="92" fill="var(--card)" stroke="var(--line)" stroke-width="2"/>
+      <circle r="80" fill="none" stroke="var(--line)" stroke-width="1"/>
+      <circle r="53.3" fill="none" stroke="var(--line)" stroke-width="1"/>
+      <circle r="26.7" fill="none" stroke="var(--line)" stroke-width="1"/>
+      <circle id="tolr" r="13.3" fill="none" stroke="var(--ok)" stroke-width="2"/>
+      <line x1="-92" y1="0" x2="92" y2="0" stroke="var(--line)"/>
+      <line x1="0" y1="-92" x2="0" y2="92" stroke="var(--line)"/>
+      <text x="0" y="-97" text-anchor="middle" font-size="10" fill="var(--mut)">▲ cabine</text>
+      <text x="56" y="-3" font-size="7" fill="var(--mut)">2°</text>
+      <text x="29" y="-3" font-size="7" fill="var(--mut)">1°</text>
+      <text x="82" y="-3" font-size="7" fill="var(--mut)">3°</text>
+      <g id="bub"><circle r="11" fill="var(--acc)" opacity=".9"/><circle r="4" cx="-3" cy="-3" fill="#fff" opacity=".5"/></g>
+    </svg>
+  </div>
+  <div class="reads">
+    <div><small>Voor / achter</small><b id="rp">–</b><span id="rpc">&nbsp;</span></div>
+    <div><small>Links / rechts</small><b id="rr">–</b><span id="rrc">&nbsp;</span></div>
+  </div>
+  <p id="status" class="status">Leg je gsm plat op de vloer, bovenkant naar de cabine.</p>
+  <button id="perm" class="big" hidden>Sensor starten</button>
+  <button id="go" class="big">Meten</button>
+</section>
+
+<style>
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:16px;margin-top:16px}
+.card h2{font-size:22px;margin-bottom:6px}
+.step{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.step:first-of-type{border-top:0}
+.step label{font-weight:500}
+.step output{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;text-align:center}
+.pm{min-width:52px;font-size:22px;font-weight:700;padding:6px}
+.sub{font-size:14px;color:var(--mut);grid-column:1/-1;margin-top:-4px}
+</style>
+<section id="manual" class="card" hidden>
+  <h2>Hoeken invullen</h2>
+  <p class="mut" style="margin:0 0 6px">Geen bewegingssensor in deze weergave. Lees de hoeken af van een libel of andere app, of open deze pagina rechtstreeks in Chrome (zie onderaan).</p>
+  <div class="step"><button class="pm" data-k="mp" data-d="-0.1" aria-label="Voorkant lager">−</button><div><label for="mp">Voorkant</label><input id="mp" type="number" step="0.1" value="0" inputmode="decimal"></div><button class="pm" data-k="mp" data-d="0.1" aria-label="Voorkant hoger">+</button><span class="sub" id="mpt">+ = voorkant hoger dan achterkant</span></div>
+  <div class="step"><button class="pm" data-k="mr" data-d="-0.1" aria-label="Linkerkant lager">−</button><div><label for="mr">Linkerkant</label><input id="mr" type="number" step="0.1" value="0" inputmode="decimal"></div><button class="pm" data-k="mr" data-d="0.1" aria-label="Linkerkant hoger">+</button><span class="sub" id="mrt">+ = linkerkant (bestuurder) hoger dan rechts</span></div>
+</section>
+
+<style>
+.res{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);gap:16px;align-items:center}
+.res svg{width:100%;height:auto;display:block}
+.todo{list-style:none;margin:0;padding:0}
+.todo li{padding:10px 0;border-top:1px solid var(--line)}
+.todo li:first-child{border-top:0}
+.todo b{display:block;font-size:20px}
+.todo .t{color:var(--acc);font-weight:700;font-size:20px}
+.after{margin:12px 0 0;font-size:15px}
+.warn{border-left:4px solid var(--acc);padding-left:10px}
+@media(max-width:380px){.res{grid-template-columns:minmax(0,1fr)}.res svg{max-width:170px;margin:0 auto}}
+</style>
+<section id="res" class="card" hidden aria-live="polite">
+  <h2 id="rh">Resultaat</h2>
+  <p id="rsub" class="mut" style="margin:0 0 12px"></p>
+  <div class="res"><svg id="van" viewBox="0 0 200 300" role="img" aria-label="Bovenaanzicht van de camper met de blokken"></svg><ul id="todo" class="todo"></ul></div>
+  <p id="after" class="after"></p>
+  <div class="row"><button id="again">Opnieuw meten</button></div>
+</section>
+
+<style>
+details{background:var(--card);border:1.5px solid var(--line);border-radius:18px;margin-top:16px}
+summary{padding:14px 16px;font-weight:700;font-size:18px;cursor:pointer;min-height:48px}
+.form{padding:0 16px 16px;display:grid;gap:14px}
+.form label{display:grid;gap:4px;font-weight:500}
+.form .hint{font-weight:400;font-size:14px;color:var(--mut)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.tg{display:flex!important;align-items:center;gap:10px}
+.tg input{width:24px;min-height:24px;height:24px;accent-color:var(--acc)}
+.cal{border-top:1px solid var(--line);padding-top:14px}
+.cal p{margin:0 0 10px}
+.help{padding:0 16px 16px}
+.help ol{padding-left:20px;margin:0}
+.help li{margin-bottom:8px}
+</style>
+<details id="set">
+  <summary>Instellingen</summary>
+  <div class="form">
+    <label>Oprijblokken
+      <select id="preset">
+        <option value="4,7,10">Fiamma Level Up — 4 / 7 / 10 cm</option>
+        <option value="7,13,17">Fiamma Level Up Premium — 7 / 13 / 17 cm</option>
+        <option value="custom">Eigen hoogtes</option>
+      </select>
+    </label>
+    <label>Hoogte van elke trede (cm, met komma's)
+      <input id="steps" type="text" value="4,7,10" inputmode="decimal">
+      <span class="hint">Gemeten van de grond tot het vlak waar de band in rust.</span>
+    </label>
+    <div class="two">
+      <label>Wielbasis (cm)<input id="wb" type="number" value="395" inputmode="decimal"></label>
+      <label>Spoorbreedte (cm)<input id="tr" type="number" value="173" inputmode="decimal"></label>
+    </div>
+    <span class="hint" style="margin-top:-8px">Chausson 640 op Ford Transit: wielbasis 395 cm volgens de fabrieksfiche. De spoorbreedte is een schatting — meet hart linker– tot hart rechterband even na.</span>
+    <label>Goed genoeg vanaf (°)
+      <input id="tol" type="number" step="0.1" value="0.5" inputmode="decimal">
+      <span class="hint">0,5° voelt waterpas. Een absorptiekoelkast verdraagt doorgaans tot ±3°.</span>
+    </label>
+    <label class="tg"><input id="ip" type="checkbox"> Voor/achter omkeren</label>
+    <label class="tg"><input id="ir" type="checkbox"> Links/rechts omkeren</label>
+    <span class="hint" style="margin-top:-8px">Test: til de bovenkant van de gsm op — de bel moet naar boven gaan. Klopt dat niet, vink dan omkeren aan.</span>
+    <div class="cal">
+      <p><b>Kalibreren</b> (eenmalig, geen vlakke ondergrond nodig)</p>
+      <p id="calt" class="mut">Elke gsm-sensor wijkt een beetje af. Meet twee keer op dezelfde plek, met de gsm een halve slag gedraaid.</p>
+      <div class="row"><button id="cal">Kalibratie starten</button><button id="calx">Wissen</button></div>
+    </div>
+  </div>
+</details>
+
+<details>
+  <summary>Zo werkt het</summary>
+  <div class="help">
+    <ol>
+      <li>Parkeer op je plek, motor af. Leg de gsm plat op de vloer in het midden, bovenkant richting cabine.</li>
+      <li>Druk op <b>Meten</b> en blijf 2 seconden stil.</li>
+      <li>De app toont onder welke wielen een blok moet en op welke trede.</li>
+      <li>Leg elk blok vlak vóór het wiel en rij langzaam vooruit tot de band in die trede ligt. Handrem op.</li>
+      <li>Druk op <b>Opnieuw meten</b> ter controle.</li>
+    </ol>
+    <p class="mut">Links = bestuurderskant, rechts = bijrijderskant. De app rekent met een stijf chassis; vering en bandendruk geven soms een paar tienden afwijking.</p>
+    <p><b>Live sensor gebruiken</b><br>In de Claude-app blokkeert de beveiliging de bewegingssensor. Zet dit bestand op een https-adres (bv. GitHub Pages of Netlify Drop), open het in Chrome en kies ⋮ → <i>Toevoegen aan startscherm</i>. Instellingen worden op je gsm bewaard.</p>
+  </div>
+</details>
+
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i), D=Math.PI/180;
+const nl=(x,d=1)=>(Math.abs(x)<0.05&&d===1?0:x).toLocaleString('nl-BE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const KEY='mh-waterpas-v1';
+const S={preset:'4,7,10',steps:'4,7,10',wb:395,tr:173,tol:0.5,ip:false,ir:false,bb:0,bg:0,cal:false};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const fields=['preset','steps','wb','tr','tol'];
+fields.forEach(k=>$(k).value=S[k]);['ip','ir'].forEach(k=>$(k).checked=S[k]);
+const steps=()=>String(S.steps).split(/[;,\s]+/).map(v=>parseFloat(v.replace(',','.'))).filter(v=>v>0).sort((a,b)=>a-b);
+
+// ---- sensor ----
+let raw=null, sm=null, sensor=false, frozen=null, samples=null, buzzed=false;
+const onOri=e=>{
+  if(e.beta==null||e.gamma==null)return;
+  raw=[e.beta,e.gamma];
+  sm=sm?[sm[0]+(raw[0]-sm[0])*.15,sm[1]+(raw[1]-sm[1])*.15]:raw.slice();
+  if(samples)samples.push(raw);
+  if(!sensor){sensor=true;setMode()}
+};
+const listen=()=>addEventListener('deviceorientation',onOri);
+const DOE=window.DeviceOrientationEvent;
+if(DOE&&typeof DOE.requestPermission==='function'){$('perm').hidden=false;$('go').hidden=true}else if(DOE)listen();
+$('perm').onclick=async()=>{try{const r=await DOE.requestPermission();if(r==='granted'){listen();$('perm').hidden=true;$('go').hidden=false}}catch(e){$('perm').hidden=true;$('go').hidden=false;setMode()}};
+setTimeout(()=>{if(!sensor)setMode()},1500);
+function setMode(){
+  const m=$('mode');
+  if(sensor){m.textContent='live sensor';m.className='chip on';$('manual').hidden=true}
+  else{m.textContent='handmatig';m.className='chip';$('manual').hidden=false;$('status').textContent='Vul de hoeken in en druk op Meten.'}
+}
+let wl=null;
+const wake=async()=>{try{if(!wl&&navigator.wakeLock)wl=await navigator.wakeLock.request('screen')}catch(e){}};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){wl=null;wake()}});
+
+// raw [beta,gamma] -> [p = voorkant hoger (+), r = linkerkant hoger (+)]
+const ang=b=>[(b[0]-S.bb)*(S.ip?-1:1),(b[1]-S.bg)*(S.ir?-1:1)];
+const manualAng=()=>[parseFloat($('mp').value)||0,parseFloat($('mr').value)||0];
+const current=()=>frozen||(sensor?(sm?ang(sm):null):manualAng());
+
+// ---- display ----
+function txt(v,pos,neg,len){
+  if(Math.abs(v)<0.05)return['0,0°','waterpas'];
+  const cm=Math.abs(Math.tan(v*D)*len);
+  return[nl(Math.abs(v))+'°',(v>0?pos:neg)+' hoger · '+nl(cm)+' cm']
+}
+function draw(){
+  const a=current();
+  if(a){
+    const [p,r]=a, k=80/3;
+    let x=-r*k,y=-p*k; const d=Math.hypot(x,y); if(d>84){x*=84/d;y*=84/d}
+    $('bub').setAttribute('transform',`translate(${x.toFixed(1)} ${y.toFixed(1)})`);
+    const [a1,b1]=txt(p,'voorkant','achterkant',S.wb), [a2,b2]=txt(r,'links','rechts',S.tr);
+    $('rp').textContent=a1;$('rpc').textContent=b1;$('rr').textContent=a2;$('rrc').textContent=b2;
+    const ok=Math.hypot(p,r)<=S.tol, st=$('status');
+    if(!samples&&!frozen&&sensor){st.textContent=ok?'Waterpas ✓':'Druk op Meten voor het blokkenadvies.';st.className='status'+(ok?' ok':'')}
+    if(sensor&&ok&&!buzzed){buzzed=true;try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}}
+    if(!ok)buzzed=false;
+  }
+  $('tolr').setAttribute('r',Math.max(2,Math.min(80,S.tol*80/3)).toFixed(1));
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+
+// ---- solver ----
+const W=['Linksvoor','Rechtsvoor','Linksachter','Rechtsachter'];
+function solve(p,r){
+  const L=+S.wb||395, T=+S.tr||173, st=steps(), tp=Math.tan(p*D), tr=Math.tan(r*D);
+  let best=null;
+  const ev=(h,used)=>{
+    const np=tp+((h[0]+h[1])-(h[2]+h[3]))/2/L, nr=tr+((h[0]+h[2])-(h[1]+h[3]))/2/T;
+    const ap=Math.atan(np)/D, ar=Math.atan(nr)/D, res=Math.hypot(ap,ar);
+    const cost=Math.max(res,S.tol*.6)+used.length*.06+used.reduce((s,u)=>s+u.s*.015,0);
+    if(!best||cost<best.cost-1e-9)best={cost,res,ap,ar,used};
+  };
+  ev([0,0,0,0],[]);
+  for(let i=0;i<4;i++)st.forEach((hh,a)=>{const h=[0,0,0,0];h[i]=hh;ev(h,[{w:i,s:a,h:hh}])});
+  for(let i=0;i<4;i++)for(let j=i+1;j<4;j++)st.forEach((h1,a)=>st.forEach((h2,b)=>{const h=[0,0,0,0];h[i]=h1;h[j]=h2;ev(h,[{w:i,s:a,h:h1},{w:j,s:b,h:h2}])}));
+  return best;
+}
+function van(used){
+  const pos=[[24,62],[160,62],[24,206],[160,206]], u={};used.forEach(x=>u[x.w]=x);
+  let s=`<path d="M48 40 Q48 14 100 12 Q152 14 152 40 L152 282 Q152 290 144 290 L56 290 Q48 290 48 282 Z" fill="var(--bg)" stroke="var(--ink)" stroke-width="2.5"/>
+  <path d="M60 44 Q100 30 140 44 L136 64 Q100 56 64 64 Z" fill="var(--line)"/>
+  <text x="100" y="160" text-anchor="middle" font-size="12" fill="var(--mut)">↑ rijrichting</text>`;
+  pos.forEach(([x,y],i)=>{
+    const b=u[i], on=!!b;
+    if(on)s+=`<rect x="${x-4}" y="${y-30}" width="24" height="76" rx="4" fill="var(--acc)" opacity=".25"/>`;
+    s+=`<rect x="${x}" y="${y}" width="16" height="40" rx="4" fill="${on?'var(--acc)':'var(--ink)'}"/>`;
+    if(on)s+=`<text x="${x+8}" y="${y+25}" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">${b.s+1}</text>`;
+  });
+  return s;
+}
+function show(p,r){
+  const st=steps(), b=solve(p,r), tot=Math.hypot(p,r), ok=tot<=S.tol;
+  $('res').hidden=false;
+  $('van').innerHTML=van(ok?[]:b.used);
+  const li=$('todo'), rh=$('rh'), rs=$('rsub'), af=$('after');
+  af.className='after';
+  if(ok){
+    rh.textContent='Al waterpas ✓';rs.textContent=`Afwijking ${nl(tot)}° — geen blokken nodig.`;
+    li.innerHTML='<li><b>Handrem op</b><span class="mut">en in versnelling of P.</span></li>';af.textContent='';
+  }else if(!b.used.length){
+    rh.textContent='Blokken helpen hier niet';rs.textContent='';li.innerHTML='';
+    af.textContent='Met deze treden kom je niet dichter bij waterpas. Controleer de tredehoogtes in de instellingen.';
+  }else{
+    rh.textContent=b.used.length===1?'Eén blok':'Twee blokken';
+    rs.textContent=`Nu ${nl(tot)}° scheef. Daarna nog ongeveer ${nl(b.res)}°.`;
+    li.innerHTML=b.used.map(x=>`<li><b>${W[x.w]}</b><span class="t">trede ${x.s+1}</span> <span class="mut">· ${nl(x.h,x.h%1?1:0)} cm</span></li>`).join('');
+    if(b.res>S.tol){af.classList.add('warn');af.textContent=`Beste haalbare met 2 blokken van max. ${nl(st[st.length-1],0)} cm. Zoek een iets vlakkere plek of leg een plank onder een blok.`}
+    else af.textContent='Leg elk blok vlak vóór het wiel en rij langzaam vooruit tot de band in de trede ligt. Handrem op en meet opnieuw.';
+  }
+  $('res').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'});
+}
+
+// ---- measuring ----
+function measure(cb){
+  if(!sensor){cb(manualAng());return}
+  frozen=null;samples=[];const btn=$('go');btn.disabled=true;
+  let n=2;const st=$('status');st.className='status';st.textContent='Stil houden… 2';
+  const t=setInterval(()=>{n--;if(n>0)st.textContent='Stil houden… '+n},1000);
+  setTimeout(()=>{
+    clearInterval(t);const sm2=samples;samples=null;btn.disabled=false;
+    if(!sm2.length){st.textContent='Geen sensordata ontvangen.';return}
+    const med=i=>{const v=sm2.map(s=>s[i]).sort((a,b)=>a-b);return v[v.length>>1]};
+    const rw=[med(0),med(1)];st.textContent='Gemeten.';cb(rw,true);
+  },2000);
+}
+const doMeasure=()=>{wake();measure((v,isRaw)=>{const a=isRaw?ang(v):v;if(isRaw)frozen=a;show(a[0],a[1]);setTimeout(()=>{frozen=null},8000)})};
+$('go').onclick=doMeasure;$('again').onclick=()=>{scrollTo({top:0,behavior:'smooth'});setTimeout(doMeasure,300)};
+
+// ---- manual steppers ----
+document.querySelectorAll('.pm').forEach(b=>b.onclick=()=>{const i=$(b.dataset.k);i.value=(Math.round(((parseFloat(i.value)||0)+ +b.dataset.d)*10)/10).toFixed(1);i.dispatchEvent(new Event('input',{bubbles:true}))});
+
+// ---- settings ----
+const num=k=>{const v=parseFloat(String($(k).value).replace(',','.'));if(v>0)S[k]=v};
+$('preset').addEventListener('change',()=>{S.preset=$('preset').value;if(S.preset!=='custom'){S.steps=S.preset;$('steps').value=S.preset}save()});
+$('steps').addEventListener('input',()=>{S.steps=$('steps').value;const m=[...$('preset').options].find(o=>o.value===S.steps.replace(/\s/g,''));$('preset').value=m?m.value:'custom';S.preset=$('preset').value;save()});
+['wb','tr','tol'].forEach(k=>$(k).addEventListener('input',()=>{num(k);save()}));
+['ip','ir'].forEach(k=>$(k).addEventListener('change',()=>{S[k]=$(k).checked;save()}));
+
+// ---- calibration: two readings 180° apart, average = sensor offset ----
+let calStep=0,cal1=null;
+const calTxt=()=>$('calt').textContent=S.cal?`Gekalibreerd. Sensorafwijking ${nl(S.bb,2)}° / ${nl(S.bg,2)}°.`:'Elke gsm-sensor wijkt een beetje af. Meet twee keer op dezelfde plek, met de gsm een halve slag gedraaid.';
+calTxt();
+$('cal').onclick=()=>{
+  if(!sensor){$('calt').textContent='Kalibreren kan alleen met de live sensor.';return}
+  if(calStep===0){calStep=1;$('calt').textContent='Stap 1: leg de gsm plat, bovenkant naar de cabine. Druk op Meet 1.';$('cal').textContent='Meet 1';return}
+  measure(v=>{
+    if(calStep===1){cal1=v;calStep=2;$('calt').textContent='Stap 2: draai de gsm een halve slag (bovenkant naar achter), exact op dezelfde plek. Druk op Meet 2.';$('cal').textContent='Meet 2'}
+    else{S.bb=(cal1[0]+v[0])/2;S.bg=(cal1[1]+v[1])/2;S.cal=true;save();calStep=0;$('cal').textContent='Opnieuw kalibreren';calTxt()}
+  });
+};
+$('calx').onclick=()=>{S.bb=0;S.bg=0;S.cal=false;save();calStep=0;$('cal').textContent='Kalibratie starten';calTxt()};
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
